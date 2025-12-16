@@ -45,7 +45,7 @@ const updateDepositStatus = catchAsync(async (req, res) => {
   });
 });
 const deletedSubmissionForJobCleanup = catchAsync(async (req, res) => {
-  const { days } = req.query;
+  const days = Number(req.query.days);
   const result = await depositService.deletedSubmissionForJobCleanup(days);
   sendResponse(res, {
     statusCode: httpStatus.OK,
