@@ -1,6 +1,7 @@
 import httpStatus from 'http-status';
 import AppError from '../../errors/AppError';
 import { User } from '../Auth/auth.model';
+import { getPastDate } from '../JobSubmission/JobSubmission.service';
 import { Deposit } from './deposit.model';
 
 const createUserDeposit = async (
@@ -51,10 +52,19 @@ const updateDepositStatus = async (
 
   return deposit;
 };
+const deletedSubmissionForJobCleanup = async (days: number) => {
+  console.log(days);
+  const pastDate = getPastDate(days);
+  const result = await Deposit.deleteMany({
+    createdAt: { $lt: pastDate },
+  });
+  return result;
+};
 
 export const depositService = {
   createUserDeposit,
   getAllDepositsForAdmin,
   updateDepositStatus,
   getUserDeposits,
+  deletedSubmissionForJobCleanup,
 };

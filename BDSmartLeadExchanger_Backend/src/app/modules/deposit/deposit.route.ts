@@ -27,5 +27,10 @@ router.patch(
   validateRequest(depositeValidation.updateDepositSchema),
   DepositController.updateDepositStatus,
 );
+router.delete(
+  '/admin/deposite/cleanup',
+  auth('superAdmin'),
+  DepositController.deletedSubmissionForJobCleanup,
+);
 
 export const DepositRoutes = router;

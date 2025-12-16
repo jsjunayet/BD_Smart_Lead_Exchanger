@@ -68,6 +68,17 @@ const deletedSubmission = catchAsync(async (req, res) => {
     data: result,
   });
 });
+const deletedSubmissionForJobCleanup = catchAsync(async (req, res) => {
+  const { days } = req.query;
+  const result =
+    await JobSubmissionService.deletedSubmissionForJobCleanup(days);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'Get Single Submission Succesfully!',
+    data: result,
+  });
+});
 const getSingleSubmission = catchAsync(async (req, res) => {
   const userId = req.params.id;
   const result = await JobSubmissionService.getSingleSubmission(userId);
@@ -85,4 +96,5 @@ export const JobSubmissionController = {
   getOwnSubmission,
   getSingleSubmission,
   deletedSubmission,
+  deletedSubmissionForJobCleanup,
 };

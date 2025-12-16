@@ -1,5 +1,6 @@
 import httpStatus from 'http-status';
 import AppError from '../../errors/AppError';
+import { getPastDate } from '../JobSubmission/JobSubmission.service';
 import { IReport } from './report.interface';
 import { Report } from './report.model';
 
@@ -67,10 +68,18 @@ const getReportById = async (ReportId: string) => {
   }
   return result;
 };
+const deletedSubmissionForJobCleanup = async (days: number) => {
+  const pastDate = getPastDate(days);
+  const result = await Report.deleteMany({
+    createdAt: { $lt: pastDate },
+  });
+  return result;
+};
 export const ReportService = {
   createReport,
   getAllReports,
   getMyReports,
   getReportById,
   updateReportStatus,
+  deletedSubmissionForJobCleanup,
 };

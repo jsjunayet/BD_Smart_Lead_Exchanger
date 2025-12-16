@@ -75,6 +75,32 @@ export const createSubmission = async (
     throw new Error(error.message || "Something went wrong");
   }
 };
+export const deletedSubmissionForAdmin = async (days: number): Promise<any> => {
+  const token = (await cookies()).get("accessToken")?.value;
+
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_BASE_API}/submition/admin/job-submissions/cleanup?days=${days}`, // ✅ add query here
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!res.ok) {
+      const errorData = await res.json();
+      throw new Error(errorData.message || "Failed to delete submission");
+    }
+
+    const result = await res.json();
+    revalidateTag("jobs");
+    return result;
+  } catch (error: any) {
+    throw new Error(error.message || "Something went wrong");
+  }
+};
 
 // export const UpdateSubmission = async (id: string, data): Promise<any> => {
 //   const token = (await cookies()).get("accessToken")!.value;

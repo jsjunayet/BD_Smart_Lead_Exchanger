@@ -45,6 +45,16 @@ const getReportById = catchAsync(async (req, res) => {
     data: result,
   });
 });
+const deletedSubmissionForJobCleanup = catchAsync(async (req, res) => {
+  const { days } = req.query;
+  const result = await ReportService.deletedSubmissionForJobCleanup(days);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'Deleted Report Succesfully!',
+    data: result,
+  });
+});
 const updateReportStatus = catchAsync(async (req, res) => {
   const userId = req.params.id;
   const result = await ReportService.updateReportStatus(userId, req.body);
@@ -61,4 +71,5 @@ export const ReportController = {
   getMyReports,
   getReportById,
   updateReportStatus,
+  deletedSubmissionForJobCleanup,
 };

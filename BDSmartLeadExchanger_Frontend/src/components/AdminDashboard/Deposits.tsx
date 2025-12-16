@@ -20,10 +20,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { Approveddeposit, getAlldeposit } from "@/services/depositService";
+import {
+  Approveddeposit,
+  deletedDepisteForAdmin,
+  getAlldeposit,
+} from "@/services/depositService";
 import { Check, Eye, Loader2, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import DaysSelect from "../share/DaysSelect";
 
 interface Deposit {
   _id: string;
@@ -44,7 +49,7 @@ const DepositManagement = () => {
   const [actionMessage, setActionMessage] = useState("");
   const [AllDeposites, setAllDeposites] = useState<Deposit[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
+  const [Loading, setLoading] = useState(false);
   const fetchDeposit = async () => {
     try {
       setIsLoading(true);
@@ -55,6 +60,20 @@ const DepositManagement = () => {
       console.error("Failed to fetch users", error);
     } finally {
       setIsLoading(false);
+    }
+  };
+  const [days, setDays] = useState(7);
+  const handleDelete = async () => {
+    try {
+      console.log(days);
+      setLoading(true);
+
+      const res = await deletedDepisteForAdmin(days);
+      toast.success("Old deposite deleted successfully");
+    } catch (error: any) {
+      console.error("Delete error:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -124,16 +143,28 @@ const DepositManagement = () => {
       {/* Search and Filter */}
       <Card className="bg-gradient-card shadow-card border-0">
         <CardContent className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="md:flex gap-4 items-center justify-between">
             <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
               <Input
-                type="search"
                 placeholder="Search by user or transaction ID..."
-                className="pl-8"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10 w-full"
               />
+            </div>
+            <div className="flex flex-col items-start space-y-1">
+              <p className="text-sm font-medium text-gray-700">
+                Delete Old Depoiste
+              </p>
+              <DaysSelect value={days} onChange={setDays} className="w-full" />
+              <button
+                onClick={handleDelete}
+                className="px-4 w-full py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                disabled={Loading}
+              >
+                {Loading ? "Deleting..." : "Delete"}
+              </button>
             </div>
           </div>
         </CardContent>
@@ -164,11 +195,11 @@ const DepositManagement = () => {
                     <TableCell>{deposit.user?.name}</TableCell>
                     <TableCell>{deposit.user?.email}</TableCell>
 
-                    <TableCell>৳ {deposit.amount}</TableCell>
-                    <TableCell>{deposit.transactionId}</TableCell>
-                    <TableCell>{deposit.bkashNumber}</TableCell>
-                    <TableCell>{getStatusBadge(deposit.status)}</TableCell>
-                    <TableCell>{deposit.createdAt}</TableCell>
+                    <TableCell>৳ {deposit?.amount}</TableCell>
+                    <TableCell>{deposit?.transactionId}</TableCell>
+                    <TableCell>{deposit?.bkashNumber}</TableCell>
+                    <TableCell>{getStatusBadge(deposit?.status)}</TableCell>
+                    <TableCell>{deposit?.createdAt}</TableCell>
                     <TableCell>
                       <div className="flex items-center space-x-2">
                         <Dialog>
@@ -184,7 +215,7 @@ const DepositManagement = () => {
                           <DialogContent>
                             <DialogHeader>
                               <DialogTitle>
-                                Deposit Details - {deposit._id}
+                                Deposit Details - {deposit?._id}
                               </DialogTitle>
                             </DialogHeader>
                             <div className="space-y-4">
@@ -194,7 +225,7 @@ const DepositManagement = () => {
                                     User
                                   </label>
                                   <p className="text-sm text-muted-foreground">
-                                    {deposit.user?.name}
+                                    {deposit?.user?.name}
                                   </p>
                                 </div>
                                 <div>
@@ -202,7 +233,7 @@ const DepositManagement = () => {
                                     Amount
                                   </label>
                                   <p className="text-sm text-muted-foreground">
-                                    ৳{deposit.amount}
+                                    ৳{deposit?.amount}
                                   </p>
                                 </div>
                                 <div>
@@ -210,7 +241,7 @@ const DepositManagement = () => {
                                     Transaction ID
                                   </label>
                                   <p className="text-sm text-muted-foreground">
-                                    {deposit.transactionId}
+                                    {deposit?.transactionId}
                                   </p>
                                 </div>
                                 <div>
@@ -218,12 +249,12 @@ const DepositManagement = () => {
                                     bKash Number
                                   </label>
                                   <p className="text-sm text-muted-foreground">
-                                    {deposit.bkashNumber}
+                                    {deposit?.bkashNumber}
                                   </p>
                                 </div>
                               </div>
 
-                              {deposit.status === "pending" && (
+                              {deposit?.status === "pending" && (
                                 <div className="space-y-3">
                                   <Textarea
                                     placeholder="Add verification message..."
@@ -257,7 +288,7 @@ const DepositManagement = () => {
                                     <Button
                                       onClick={() =>
                                         handleStatusUpdate(
-                                          deposit._id,
+                                          deposit?._id,
                                           "rejected"
                                         )
                                       }
@@ -279,13 +310,13 @@ const DepositManagement = () => {
                                 </div>
                               )}
 
-                              {deposit.message && (
+                              {deposit?.message && (
                                 <div>
                                   <label className="text-sm font-medium">
                                     Admin Message
                                   </label>
                                   <p className="text-sm text-muted-foreground bg-muted p-2 rounded">
-                                    {deposit.message}
+                                    {deposit?.message}
                                   </p>
                                 </div>
                               )}

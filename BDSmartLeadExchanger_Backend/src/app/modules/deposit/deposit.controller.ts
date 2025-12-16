@@ -44,10 +44,21 @@ const updateDepositStatus = catchAsync(async (req, res) => {
     data: result,
   });
 });
+const deletedSubmissionForJobCleanup = catchAsync(async (req, res) => {
+  const { days } = req.query;
+  const result = await depositService.deletedSubmissionForJobCleanup(days);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'deletd Deposite Succesfully!',
+    data: result,
+  });
+});
 
 export const DepositController = {
   createDepositSchema,
   getAllDepositsForAdmin,
   getUserDeposits,
   updateDepositStatus,
+  deletedSubmissionForJobCleanup,
 };

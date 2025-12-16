@@ -192,7 +192,18 @@ export const reviewSubmission = async (
     throw error;
   }
 };
-
+export const getPastDate = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return date;
+};
+const deletedSubmissionForJobCleanup = async (days: number) => {
+  const pastDate = getPastDate(days);
+  const result = await JobSubmission.deleteMany({
+    createdAt: { $lt: pastDate },
+  });
+  return result;
+};
 async function handleAdminReview(
   submission: any,
   action: any,
@@ -299,4 +310,5 @@ export const JobSubmissionService = {
   getOwnSubmission,
   getSingleSubmission,
   deletedSubmission,
+  deletedSubmissionForJobCleanup,
 };

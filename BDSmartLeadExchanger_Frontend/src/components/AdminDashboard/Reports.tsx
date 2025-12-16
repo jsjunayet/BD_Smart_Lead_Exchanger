@@ -20,12 +20,14 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  deletedReportForAdmin,
   getAllReportService,
   UpdateReportService,
 } from "@/services/reportService";
 import { AlertTriangle, Check, Eye, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import DaysSelect from "../share/DaysSelect";
 
 interface Report {
   id: string;
@@ -44,12 +46,25 @@ const ReportManagement = () => {
   const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [adminResponse, setAdminResponse] = useState("");
   const [reports, setReports] = useState<any[]>([]); // সব reports
-  console.log(reports, "rere");
   const [openModal, setopenModal] = useState(false);
+  const [Loading, setLoading] = useState(false);
+  const [days, setDays] = useState(7);
+  const handleDelete = async () => {
+    try {
+      console.log(days);
+      setLoading(true);
+
+      const res = await deletedReportForAdmin(days);
+      toast.success("Old deposite deleted successfully");
+    } catch (error: any) {
+      console.error("Delete error:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
   const fetchReports = async () => {
     try {
       const res = await getAllReportService();
-      console.log(res);
       setReports(res.data);
     } catch (error) {
       console.error("Failed to fetch Reports", error);
@@ -117,13 +132,34 @@ const ReportManagement = () => {
         </CardHeader>
         <CardContent>
           <div className="relative">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by user, email, job title, or reason..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
+            <div className="md:flex gap-4 items-center justify-between">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <Input
+                  placeholder="Search by user, email, job title, or reason..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10 w-full"
+                />
+              </div>
+              <div className="flex flex-col items-start space-y-1">
+                <p className="text-sm font-medium text-gray-700">
+                  Delete Old Report
+                </p>
+                <DaysSelect
+                  value={days}
+                  onChange={setDays}
+                  className="w-full"
+                />
+                <button
+                  onClick={handleDelete}
+                  className="px-4 w-full py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                  disabled={Loading}
+                >
+                  {Loading ? "Deleting..." : "Delete"}
+                </button>
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>

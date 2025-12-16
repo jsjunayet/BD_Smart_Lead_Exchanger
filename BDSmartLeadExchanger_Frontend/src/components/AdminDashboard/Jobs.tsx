@@ -29,7 +29,10 @@ import {
   deletedSubmission,
   getAlljobs,
 } from "@/services/jobService";
-import { ApprovedOrRejectSubmission } from "@/services/JobSubmission";
+import {
+  ApprovedOrRejectSubmission,
+  deletedSubmissionForAdmin,
+} from "@/services/JobSubmission";
 import {
   Calendar,
   Check,
@@ -46,6 +49,7 @@ import {
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import DaysSelect from "../share/DaysSelect";
 
 interface Submission {
   _id: string;
@@ -78,12 +82,23 @@ const MyJobs = () => {
 
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [myJobsData, setMyJobsData] = useState<any[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [Loading, setLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [Loading, setLoading] = useState(false);
   // --- Add this state at top level ---
   const [submissions, setSubmissions] = useState<{ [key: string]: number }>({});
-
-  // --- Replace your interval useEffect with this ---
+  const [days, setDays] = useState(7);
+  const handleDelete = async () => {
+    try {
+      console.log(days);
+      setLoading(true);
+      const res = await deletedSubmissionForAdmin(days);
+      toast.success("Old submission deleted successfully");
+    } catch (error: any) {
+      console.error("Delete error:", error);
+    } finally {
+      setLoading(false);
+    }
+  }; // --- Replace your interval useEffect with this ---
   useEffect(() => {
     const timer = setInterval(() => {
       setSubmissions((prev) => {
@@ -356,14 +371,36 @@ const MyJobs = () => {
       ) : (
         <Card>
           <CardContent className="p-4">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
-              <Input
-                placeholder="Search jobs, Creator Email, Creator Name..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
+            <div className="relative w-full">
+              {/* Search Input */}
+              <div className="md:flex gap-4 items-center justify-between">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                  <Input
+                    placeholder="Search jobs, Creator Email, Creator Name..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10 w-full"
+                  />
+                </div>
+                <div className="flex flex-col items-start space-y-1">
+                  <p className="text-sm font-medium text-gray-700">
+                    Delete Old Submission
+                  </p>
+                  <DaysSelect
+                    value={days}
+                    onChange={setDays}
+                    className="w-full"
+                  />
+                  <button
+                    onClick={handleDelete}
+                    className="px-4 w-full py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
+                    disabled={Loading}
+                  >
+                    {Loading ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -432,13 +469,13 @@ const MyJobs = () => {
                           >
                             {Loading ? (
                               <>
-                                <Check className="h-3 w-3 mr-1" />
-                                Approve
+                                <Loader2 />
+                                Approving...
                               </>
                             ) : (
                               <>
-                                <Loader2 />
-                                Approving...
+                                <Check className="h-3 w-3 mr-1" />
+                                Approve
                               </>
                             )}
                           </Button>
@@ -449,13 +486,13 @@ const MyJobs = () => {
                           >
                             {Loading ? (
                               <>
-                                <X className="h-3 w-3 mr-1" />
-                                Reject
+                                <Loader2 />
+                                Rejecting...
                               </>
                             ) : (
                               <>
-                                <Loader2 />
-                                Rejecting...
+                                <X className="h-3 w-3 mr-1" />
+                                Reject
                               </>
                             )}
                           </Button>

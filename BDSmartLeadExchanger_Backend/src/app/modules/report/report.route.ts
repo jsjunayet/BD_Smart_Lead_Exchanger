@@ -18,7 +18,11 @@ router.patch(
 
 // admin view all reports
 router.get('/', auth('admin', 'superAdmin'), ReportController.getAllReports);
-
+router.delete(
+  '/admin/report/cleanup',
+  auth('superAdmin'),
+  ReportController.deletedSubmissionForJobCleanup,
+);
 // single report
 router.get(
   '/:id',

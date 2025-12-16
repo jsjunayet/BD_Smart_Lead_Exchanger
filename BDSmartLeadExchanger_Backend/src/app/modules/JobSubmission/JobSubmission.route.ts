@@ -36,4 +36,10 @@ router.delete(
   auth('admin', 'superAdmin'),
   JobSubmissionController.deletedSubmission,
 );
+router.delete(
+  '/admin/job-submissions/cleanup',
+  auth('superAdmin'),
+  JobSubmissionController.deletedSubmissionForJobCleanup,
+);
+
 export const JobSubmissionRoutes = router;

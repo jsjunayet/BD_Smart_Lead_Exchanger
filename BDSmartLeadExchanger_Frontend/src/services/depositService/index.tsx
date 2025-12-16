@@ -100,3 +100,29 @@ export const Approveddeposit = async (id: string, data: any): Promise<any> => {
     throw new Error(error.message || "Something went wrong");
   }
 };
+export const deletedDepisteForAdmin = async (days: number): Promise<any> => {
+  const token = (await cookies()).get("accessToken")?.value;
+
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_BASE_API}/deposit/admin/deposite/cleanup?days=${days}`, // ✅ add query here
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!res.ok) {
+      const errorData = await res.json();
+      throw new Error(errorData.message || "Failed to delete submission");
+    }
+
+    const result = await res.json();
+    revalidateTag("jobs");
+    return result;
+  } catch (error: any) {
+    throw new Error(error.message || "Something went wrong");
+  }
+};

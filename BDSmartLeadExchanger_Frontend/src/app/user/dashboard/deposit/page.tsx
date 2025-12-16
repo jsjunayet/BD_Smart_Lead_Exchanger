@@ -371,22 +371,22 @@ const Deposit = () => {
                   </TableHeader>
                   <TableBody>
                     {MyDeposit?.map((deposit: any) => (
-                      <TableRow key={deposit._id}>
+                      <TableRow key={deposit?._id}>
                         <TableCell>
-                          {new Date(deposit.createdAt).toLocaleDateString()}
+                          {new Date(deposit?.createdAt).toLocaleDateString()}
                         </TableCell>
                         <TableCell className="font-medium">
-                          ৳{deposit.amount.toLocaleString()}
+                          ৳{deposit?.amount.toLocaleString()}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
-                          {deposit.transactionId}
+                          {deposit?.transactionId}
                         </TableCell>
-                        <TableCell>{deposit.bkashNumber}</TableCell>
+                        <TableCell>{deposit?.bkashNumber}</TableCell>
                         <TableCell>{getStatusBadge(deposit.status)}</TableCell>
                         <TableCell>
-                          {deposit.message && (
+                          {deposit?.message && (
                             <span className="text-sm text-gray-600">
-                              {deposit.message}
+                              {deposit?.message}
                             </span>
                           )}
                         </TableCell>
