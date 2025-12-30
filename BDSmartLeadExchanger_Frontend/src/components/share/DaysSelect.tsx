@@ -28,6 +28,8 @@ export default function DaysSelect({ value, onChange, className }: Props) {
         hover:border-gray-400
       `}
     >
+      <option value={1}>1 Days</option>
+      <option value={2}>2 Days</option>
       <option value={3}>3 Days</option>
       <option value={7}>7 Days</option>
       <option value={10}>10 Days</option>
