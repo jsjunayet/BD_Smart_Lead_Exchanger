@@ -12,7 +12,7 @@ export const getAllSubmission = async () => {
         next: {
           tags: ["Submission"],
         },
-      }
+      },
     );
 
     const data = await res.json();
@@ -37,7 +37,7 @@ export const getOwnSubmission = async () => {
         next: {
           tags: ["Submission"],
         },
-      }
+      },
     );
 
     const data = await res.json();
@@ -51,7 +51,7 @@ export const getOwnSubmission = async () => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createSubmission = async (
   id: string,
-  formdata: any
+  formdata: any,
 ): Promise<any> => {
   const token = (await cookies()).get("accessToken")!.value;
 
@@ -65,7 +65,7 @@ export const createSubmission = async (
           "Content-Type": "application/json",
         },
         body: JSON.stringify(formdata),
-      }
+      },
     );
     const result = await res.json();
     revalidateTag("Submission");
@@ -86,7 +86,7 @@ export const deletedSubmissionForAdmin = async (days: number): Promise<any> => {
         headers: {
           Authorization: `Bearer ${token}`,
         },
-      }
+      },
     );
 
     if (!res.ok) {
@@ -127,7 +127,7 @@ export const deletedSubmissionForAdmin = async (days: number): Promise<any> => {
 // };
 export const ApprovedOrRejectSubmission = async (
   id: string,
-  data: any
+  data: any,
 ): Promise<any> => {
   console.log(data);
   const token = (await cookies()).get("accessToken")!.value;
@@ -142,7 +142,7 @@ export const ApprovedOrRejectSubmission = async (
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ action: data }),
-      }
+      },
     );
     const result = await res.json();
     revalidateTag("Submission");
