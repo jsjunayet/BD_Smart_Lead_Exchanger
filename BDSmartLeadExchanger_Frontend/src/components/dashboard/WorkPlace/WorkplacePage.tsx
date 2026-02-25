@@ -53,6 +53,8 @@ const Workplace = () => {
   const filteredJobs = workplaceJobs?.filter((job) => {
     const matchesSearch =
       job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      job.postedBy.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      job.postedBy.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       job.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory =
       categoryFilter === "all" ||
@@ -107,8 +109,8 @@ const Workplace = () => {
     if (selectedJob) {
       router.push(
         `/user/dashboard/workplace/${selectedJob?._id}?job=${encodeURIComponent(
-          JSON.stringify(selectedJob?.title)
-        )}`
+          JSON.stringify(selectedJob?.title),
+        )}`,
       );
     }
     setIsDialogOpen(false);
@@ -152,7 +154,7 @@ const Workplace = () => {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <Input
-                  placeholder="Search jobs..."
+                  placeholder="Search jobs, name, email..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="pl-10"
