@@ -4,10 +4,10 @@ export const uploadImageToCloudinary = async (file: File): Promise<string> => {
 
   const formData = new FormData();
   formData.append("file", file);
-  formData.append("upload_preset", "BDSmartLeadX");
+  formData.append("upload_preset", "Bdsmartlx");
 
   const res = await fetch(
-    `https://api.cloudinary.com/v1_1/${`dvgg7d5hi`}/image/upload`,
+    `https://api.cloudinary.com/v1_1/${`dwiboxsjt`}/image/upload`,
     {
       method: "POST",
       body: formData,
