@@ -18,9 +18,10 @@ app.use(
   cors({
     origin: [
       'https://bdsmartleadx.com',
-
       'https://bd-smart-lead-exchanger.vercel.app',
       'http://localhost:3000',
+      'http://162.0.228.179',
+      'http://server1.bdsmartleadx.com',
     ],
     credentials: true,
   }),
