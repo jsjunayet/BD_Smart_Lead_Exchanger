@@ -87,10 +87,12 @@ export default function AdminUsers() {
   // Filter and paginate users
   const filteredUsers = useMemo(() => {
     return users?.filter((user) => {
+      const query = searchTerm.toLowerCase();
       const matchesSearch =
-        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.userName.toLowerCase().includes(searchTerm.toLowerCase());
+        (user.name || "").toLowerCase().includes(query) ||
+        (user.email || "").toLowerCase().includes(query) ||
+        (user.userName || "").toLowerCase().includes(query) ||
+        (user.teamsId || "").toLowerCase().includes(query);
 
       const matchesStatus =
         statusFilter === "all" ||
@@ -315,6 +317,9 @@ export default function AdminUsers() {
                         <div className="text-sm text-muted-foreground">
                           {user.phoneNumber}
                         </div>
+                        <div className="text-xs text-muted-foreground mt-0.5">
+                          Telegram / Team ID: {user.teamsId || "N/A"}
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -408,6 +413,14 @@ export default function AdminUsers() {
                                   <p className="text-muted-foreground">Phone</p>
                                   <p className="font-medium">
                                     {selectedUser.phoneNumber}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-muted-foreground">
+                                    Telegram / Team ID
+                                  </p>
+                                  <p className="font-medium">
+                                    {selectedUser.teamsId || "N/A"}
                                   </p>
                                 </div>
                                 <div>

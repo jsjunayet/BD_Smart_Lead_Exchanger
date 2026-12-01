@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SignUpUser } from "@/services/authService";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -96,9 +97,22 @@ const Signup = () => {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50 flex items-center justify-center p-4">
       <Card className="w-full max-w-2xl">
-        <CardHeader className="text-center">
+        <CardHeader className="text-center space-y-4">
+          <Link href="/" className="flex items-center justify-center space-x-2">
+            <Image
+              className="rounded-full object-cover"
+              src="/logo.png"
+              alt="BDSmartLeadX logo"
+              width={60}
+              height={60}
+              quality={75}
+            />
+            <span className="font-bold text-xl bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
+              BDSmartLeadX
+            </span>
+          </Link>
           <CardTitle className="text-2xl font-bold">
-            Sign Up In BD Smart Lead Exchnager
+            Sign Up In BDSmartLeadX
           </CardTitle>
         </CardHeader>
         <CardContent>

@@ -1,5 +1,6 @@
 "use client";
 import { uploadImageToCloudinary } from "@/components/share/clodinaryUpload";
+import ScreenshotRequirementsEditor from "@/components/share/ScreenshotRequirementsEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,28 +8,48 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createjobs } from "@/services/jobService";
+import { getPlatformSettings } from "@/services/settingsService";
 import { AlertCircle, CheckCircle, Clock, PlusCircle } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 const initialJobData = {
   title: "",
   tasks: "",
   jobUrl: "",
-  screenshot1Title: "",
-  screenshot1File: null as File | null,
-  screenshot2Title: "",
-  screenshot2File: null as File | null,
-  screenshot3Title: "",
-  screenshot3File: null as File | null,
-  screenshot4Title: "",
-  screenshot4File: null as File | null,
   thumbnail: null as File | null,
 };
 const JobPost = () => {
   const [loading, setloading] = useState(false);
   const [jobData, setJobData] = useState(initialJobData);
+  const [screenshotTitles, setScreenshotTitles] = useState<string[]>([""]);
+  const [maxScreenshots, setMaxScreenshots] = useState<number>(4);
+  const [formResetKey, setFormResetKey] = useState<number>(0);
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await getPlatformSettings();
+        if (res?.success && res?.data?.maxScreenshots) {
+          setMaxScreenshots(res.data.maxScreenshots);
+        }
+      } catch (error) {
+        console.error("Failed to fetch settings:", error);
+      }
+    };
+    loadSettings();
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const cleanedTitles = screenshotTitles
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (cleanedTitles.length > maxScreenshots) {
+      toast.error(`Maximum ${maxScreenshots} screenshot requirements allowed`);
+      return;
+    }
 
     try {
       setloading(true);
@@ -46,12 +67,7 @@ const JobPost = () => {
         description: jobData.tasks,
         jobUrl: jobData.jobUrl,
         thumbnail: thumbnailUrl, // 👈 send URL instead of file
-        screenshotTitles: [
-          jobData.screenshot1Title,
-          jobData.screenshot2Title,
-          jobData.screenshot3Title,
-          jobData.screenshot4Title,
-        ].filter(Boolean),
+        screenshotTitles: cleanedTitles,
       };
 
       const res = await createjobs(jobPayload);
@@ -60,15 +76,21 @@ const JobPost = () => {
         toast.success(res.message);
         setloading(false);
         setJobData(initialJobData);
+        setScreenshotTitles([""]);
+        setFormResetKey((k) => k + 1);
       } else {
-        res.errorSources.forEach((err: any) => {
-          toast(err.message); // or use a custom toast component
-        });
+        if (Array.isArray(res?.errorSources) && res.errorSources.length > 0) {
+          res.errorSources.forEach((err: any) => {
+            toast.error(err.message);
+          });
+        } else {
+          toast.error(res?.message || "Job Create failed!");
+        }
         setloading(false);
       }
     } catch (error: any) {
       setloading(false);
-      toast(error.response?.data?.message || "Job Create failed!");
+      toast.error(error.response?.data?.message || "Job Create failed!");
     }
   };
   const handleInputChange = (field: string, value: string | File | null) => {
@@ -163,54 +185,14 @@ const JobPost = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="screenshot1Title">Screenshot 1 Title</Label>
-                  <Input
-                    id="screenshot1Title"
-                    placeholder="Screenshot 1 Title"
-                    value={jobData.screenshot1Title}
-                    onChange={(e) =>
-                      handleInputChange("screenshot1Title", e.target.value)
-                    }
-                    className="w-full"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="screenshot2Title">Screenshot 2 Title</Label>
-                  <Input
-                    id="screenshot2Title"
-                    placeholder="Screenshot 2 Title"
-                    value={jobData.screenshot2Title}
-                    onChange={(e) =>
-                      handleInputChange("screenshot2Title", e.target.value)
-                    }
-                    className="w-full"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="screenshot3Title">Screenshot 3 Title</Label>
-                  <Input
-                    id="screenshot3Title"
-                    placeholder="Screenshot 3 Title"
-                    value={jobData.screenshot3Title}
-                    onChange={(e) =>
-                      handleInputChange("screenshot3Title", e.target.value)
-                    }
-                    className="w-full"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="screenshot4Title">Screenshot 4 Title</Label>
-                  <Input
-                    id="screenshot4Title"
-                    placeholder="Screenshot 4 Title"
-                    value={jobData.screenshot4Title}
-                    onChange={(e) =>
-                      handleInputChange("screenshot4Title", e.target.value)
-                    }
-                    className="w-full"
+                  <Label>
+                    Screenshot Requirements (Up to {maxScreenshots} allowed)
+                  </Label>
+                  <ScreenshotRequirementsEditor
+                    value={screenshotTitles}
+                    onChange={setScreenshotTitles}
+                    maxScreenshots={maxScreenshots}
+                    resetKey={formResetKey}
                   />
                 </div>
 

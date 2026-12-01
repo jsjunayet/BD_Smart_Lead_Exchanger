@@ -16,13 +16,14 @@ export const HeroSection = () => {
       {/* Hero Image */}
       <div className="relative w-full max-w-6xl mx-auto overflow-hidden rounded-xl">
         <Image
-          height={300}
-          width={500}
-          src="/hero_1.png"
-          alt="CashFlow BD - Exchange your leads here"
-          className="w-full sm:h-[600px] h-auto object-cover"
+          height={720}
+          width={1280}
+          src="/hero-banner.jpg"
+          alt="BDSmartLeadX - Better Skills, Bigger Income, Work From Home"
+          className="w-full h-auto object-cover"
+          priority
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/20 to-transparent rounded-2xl"></div>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent rounded-xl"></div>
       </div>
 
       {/* Marquee Section */}

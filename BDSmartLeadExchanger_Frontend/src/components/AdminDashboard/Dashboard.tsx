@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import AdminJobSettingsCard from "./AdminJobSettingsCard";
 
 // Define proper TypeScript interfaces
 interface StatItem {
@@ -137,6 +138,9 @@ const AdminDashboard = () => {
           })}
         </div>
       )}
+
+      {/* Platform Job & Workplace Settings */}
+      <AdminJobSettingsCard />
 
       {/* Recent Activities */}
       <Card>

@@ -27,6 +27,7 @@ import {
   createReportService,
   OwnReportService,
 } from "@/services/reportService";
+import { getPlatformSettings } from "@/services/settingsService";
 import {
   AlertTriangle,
   CheckCircle,
@@ -95,6 +96,7 @@ export const WorkHistory = () => {
   const [reportReason, setReportReason] = useState("");
   const itemsPerPage = 5;
   const [userReports, setUserReports] = useState<{ [key: string]: any }>({});
+  const [maxScreenshots, setMaxScreenshots] = useState(4);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -193,6 +195,13 @@ export const WorkHistory = () => {
 
   useEffect(() => {
     fetchJobs(); // ✅ Call the function
+    getPlatformSettings()
+      .then((res) => {
+        if (res?.success && res?.data?.maxScreenshots) {
+          setMaxScreenshots(res.data.maxScreenshots);
+        }
+      })
+      .catch(() => {});
   }, []);
   const fetchJobs = async () => {
     try {
@@ -341,7 +350,10 @@ export const WorkHistory = () => {
                                     titles={item?.job?.screenshotTitles ?? []}
                                     professionalName={item?.user?.name}
                                     professionalImage={item?.user?.image}
-                                    maxPreview={4}
+                                    maxPreview={Math.max(
+                                      maxScreenshots,
+                                      item?.proofScreenshots?.length || 0
+                                    )}
                                   />
                                 </DialogContent>
                               </Dialog>

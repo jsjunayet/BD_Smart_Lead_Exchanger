@@ -7,7 +7,8 @@ import { CardSkeleton, FormSkeleton } from "@/components/ui/skeletons";
 import { getCurrentUser } from "@/services/authService";
 import { getWorkPlace } from "@/services/jobService";
 import { createSubmission } from "@/services/JobSubmission";
-import { ArrowLeft, Loader2, Users } from "lucide-react";
+import { getPlatformSettings } from "@/services/settingsService";
+import { ArrowLeft, Camera, Clock, Loader2, Users } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -25,6 +26,13 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
   const [isLoadingJob, setIsLoadingJob] = useState(true);
   const navigate = useRouter();
   const [job, setJob] = useState<any | null>(null);
+  const [maxScreenshots, setMaxScreenshots] = useState<number>(4);
+  const [reappearanceIntervalHours, setReappearanceIntervalHours] =
+    useState<number>(24);
+  const [screenshotFiles, setScreenshotFiles] = useState<
+    Record<number, File | null>
+  >({});
+
   useEffect(() => {
     const fetchUser = async () => {
       const currentUser = await getCurrentUser();
@@ -36,9 +44,18 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
     const fetchJobs = async () => {
       try {
         setIsLoadingJob(true);
-        const res = await getWorkPlace();
+        const [res, settingsRes] = await Promise.all([
+          getWorkPlace(),
+          getPlatformSettings(),
+        ]);
         const foundJob = res?.data?.find((j: any) => j?._id === jobId);
         setJob(foundJob || null);
+        if (settingsRes?.success && settingsRes?.data) {
+          setMaxScreenshots(settingsRes.data.maxScreenshots ?? 4);
+          setReappearanceIntervalHours(
+            settingsRes.data.reappearanceIntervalHours ?? 24
+          );
+        }
       } catch (error) {
         console.error("Error fetching workplace jobs");
       } finally {
@@ -47,27 +64,9 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
     };
     fetchJobs();
   }, [jobId]);
-  const [jobData, setJobData] = useState({
-    title: "",
-    tasks: "",
-    jobUrl: "",
-    screenshot1Title: "",
-    screenshot1File: null as File | null,
-    screenshot2Title: "",
-    screenshot2File: null as File | null,
-    screenshot3Title: "",
-    screenshot3File: null as File | null,
-    screenshot4Title: "",
-    screenshot4File: null as File | null,
-    screenshot5File: null as File | null,
-    screenshot6File: null as File | null,
-    screenshot7File: null as File | null,
-    screenshot8File: null as File | null,
-    thumbnail: null as File | null,
-  });
 
-  const handleInputChange = (field: string, value: string | File | null) => {
-    setJobData((prev) => ({ ...prev, [field]: value }));
+  const handleScreenshotFileChange = (index: number, file: File | null) => {
+    setScreenshotFiles((prev) => ({ ...prev, [index]: file }));
   };
   const getDifficultyBadge = (difficulty: string) => {
     switch (difficulty) {
@@ -108,6 +107,11 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
   if (!job) {
     return null;
   }
+  const activeScreenshotTitles: string[] = (job?.screenshotTitles || []).slice(
+    0,
+    maxScreenshots
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -119,22 +123,21 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
     try {
       setLoading(true);
 
-      // ✅ ১️⃣ Upload screenshots to Cloudinary sequentially
-      const fileKeys = [
-        "screenshot1File",
-        "screenshot2File",
-        "screenshot3File",
-        "screenshot4File",
-      ] as const;
-
+      // ✅ ১️⃣ Upload screenshots to Cloudinary sequentially up to active limit
       const uploadedImageUrls: string[] = [];
 
-      for (const key of fileKeys) {
-        const file = jobData[key];
+      for (let idx = 0; idx < activeScreenshotTitles.length; idx++) {
+        const file = screenshotFiles[idx];
         if (file) {
           const url = await uploadImageToCloudinary(file);
           uploadedImageUrls.push(url);
         }
+      }
+
+      if (uploadedImageUrls.length > maxScreenshots) {
+        toast.error(`Maximum ${maxScreenshots} screenshots allowed`);
+        setLoading(false);
+        return;
       }
 
       // ✅ ২️⃣ Create payload
@@ -195,6 +198,34 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
               <div>
                 <p className="text-sm text-muted-foreground">Posted by</p>
                 <p className="font-semibold">{job.postedBy.name}</p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Clock className="w-5 h-5 text-blue-700" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Reappearance Cycle
+                </p>
+                <p className="font-semibold">
+                  Every {reappearanceIntervalHours}{" "}
+                  {reappearanceIntervalHours === 1 ? "hour" : "hours"} after
+                  submission
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-emerald-100 rounded-lg">
+                <Camera className="w-5 h-5 text-emerald-700" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">
+                  Screenshot Limit
+                </p>
+                <p className="font-semibold">
+                  Up to {maxScreenshots} screenshots
+                </p>
               </div>
             </div>
           </div>
@@ -273,32 +304,26 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
           <CardContent className="space-y-6 pt-6">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-4">
-                {job?.screenshotTitles?.map((title: string, idx: number) => {
-                  const fieldName = `screenshot${
-                    idx + 1
-                  }File` as keyof typeof jobData;
+                {activeScreenshotTitles.map((title: string, idx: number) => (
+                  <div key={idx} className="space-y-2 border p-4 rounded-lg">
+                    <p className="text-sm font-medium">
+                      {idx + 1}. {title}
+                    </p>
 
-                  return (
-                    <div key={idx} className="space-y-2 border p-4 rounded-lg">
-                      <p className="text-sm font-medium">
-                        {idx + 1}. {title}
-                      </p>
-
-                      {/* File input */}
-                      <Input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) =>
-                          handleInputChange(
-                            fieldName,
-                            e.target.files?.[0] || null
-                          )
-                        }
-                        className="w-full"
-                      />
-                    </div>
-                  );
-                })}
+                    {/* File input */}
+                    <Input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) =>
+                        handleScreenshotFileChange(
+                          idx,
+                          e.target.files?.[0] || null
+                        )
+                      }
+                      className="w-full"
+                    />
+                  </div>
+                ))}
                 <div className="w-full aspect-video relative rounded-lg overflow-hidden">
                   <Image
                     src={job?.thumbnail || "/placeholder.png"}

@@ -101,9 +101,8 @@ const FeaturesSection = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80">
           <div className="relative w-full max-w-4xl mx-auto aspect-video">
             <iframe
-              width="370"
-              height="315"
-              src="https://www.youtube.com/embed/1yFWqYWT66E?si=NMkLROCXXV9papRE"
+              className="w-full h-full rounded-xl"
+              src="https://www.youtube.com/embed/jWNyfF2dMVY?si=5xRVX2JDETq4FoL3"
               title="YouTube video player"
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

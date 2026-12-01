@@ -18,16 +18,18 @@ import {
   TableSkeleton,
 } from "@/components/ui/skeletons";
 import { getWorkPlace } from "@/services/jobService";
+import { getPlatformSettings } from "@/services/settingsService";
 
 import {
   AlertTriangle,
   CheckCircle,
+  Clock,
   Filter,
   Search,
   Users,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface WorkplaceJob {
   id: string;
@@ -41,6 +43,19 @@ interface WorkplaceJob {
   category: string;
   estimatedTime: string;
 }
+const sortWorkplaceJobs = (jobs: any[]) => {
+  return [...(jobs || [])].sort((a, b) => {
+    const balanceA = a?.postedBy?.surfingBalance ?? 0;
+    const balanceB = b?.postedBy?.surfingBalance ?? 0;
+    if (balanceB !== balanceA) {
+      return balanceB - balanceA; // Primary: surfing_balance DESC
+    }
+    const createdA = new Date(a?.createdAt || 0).getTime();
+    const createdB = new Date(b?.createdAt || 0).getTime();
+    return createdA - createdB; // Tie-breaker: createdAt ASC (earlier first)
+  });
+};
+
 const Workplace = () => {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
@@ -48,35 +63,52 @@ const Workplace = () => {
   const [selectedJob, setSelectedJob] = useState<any | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [workplaceJobs, setworkplaceJobs] = useState<any[]>([]);
+  const [reappearanceIntervalHours, setReappearanceIntervalHours] =
+    useState<number>(24);
   const [isLoading, setIsLoading] = useState(true);
 
-  const filteredJobs = workplaceJobs?.filter((job) => {
+  const filteredJobs = sortWorkplaceJobs(workplaceJobs)?.filter((job) => {
+    const query = searchTerm.toLowerCase();
     const matchesSearch =
-      job.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.postedBy.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.postedBy.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      job.description.toLowerCase().includes(searchTerm.toLowerCase());
+      (job?.title || "").toLowerCase().includes(query) ||
+      (job?.postedBy?.email || "").toLowerCase().includes(query) ||
+      (job?.postedBy?.name || "").toLowerCase().includes(query) ||
+      (job?.description || "").toLowerCase().includes(query);
     const matchesCategory =
       categoryFilter === "all" ||
-      job.category.toLowerCase().includes(categoryFilter.toLowerCase());
+      (job?.category || "").toLowerCase().includes(categoryFilter.toLowerCase());
     return matchesSearch && matchesCategory;
   });
 
-  useEffect(() => {
-    const fetchJobs = async () => {
-      setIsLoading(true);
-      try {
-        const res = await getWorkPlace();
-        setworkplaceJobs(res?.data);
-      } catch (error) {
-        console.error("Error fetching workplace jobs");
-      } finally {
-        setIsLoading(false);
+  const fetchJobsAndSettings = useCallback(async (showSkeleton = true) => {
+    if (showSkeleton) setIsLoading(true);
+    try {
+      const [jobsRes, settingsRes] = await Promise.all([
+        getWorkPlace(),
+        getPlatformSettings(),
+      ]);
+      setworkplaceJobs(sortWorkplaceJobs(jobsRes?.data || []));
+      if (settingsRes?.success && settingsRes?.data?.reappearanceIntervalHours) {
+        setReappearanceIntervalHours(
+          settingsRes.data.reappearanceIntervalHours
+        );
       }
-    };
-
-    fetchJobs(); // ✅ Call the function
+    } catch (error) {
+      console.error("Error fetching workplace jobs");
+    } finally {
+      if (showSkeleton) setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchJobsAndSettings(true);
+
+    const handleFocus = () => {
+      fetchJobsAndSettings(false);
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [fetchJobsAndSettings]);
 
   const getDifficultyBadge = (difficulty: string) => {
     switch (difficulty) {
@@ -135,7 +167,16 @@ const Workplace = () => {
               Browse and complete available jobs from the community
             </p>
           </div>
-          <div className="flex items-center space-x-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="secondary"
+              className="bg-blue-50 text-blue-700 border border-blue-200"
+            >
+              <Clock className="w-3 h-3 mr-1" />
+              Reappears every {reappearanceIntervalHours}{" "}
+              {reappearanceIntervalHours === 1 ? "hour" : "hours"} after
+              submission
+            </Badge>
             <Badge variant="outline">
               <Users className="w-3 h-3 mr-1" />
               {filteredJobs?.length} Available
@@ -194,13 +235,14 @@ const Workplace = () => {
                   <tr className="border-b">
                     <th className="text-left py-3 px-4">Post By</th>
                     <th className="text-left py-3 px-4">Job Title</th>
+                    <th className="text-left py-3 px-4">Reappearance Cycle</th>
                     <th className="text-left py-3 px-4">Job Post Time</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredJobs?.map((job: any) => (
                     <tr
-                      key={job.id}
+                      key={job._id || job.id}
                       className="border-b hover:bg-muted/50 cursor-pointer"
                       onClick={() => handleJobClick(job)}
                     >
@@ -208,7 +250,7 @@ const Workplace = () => {
                         <div className="flex items-center space-x-3">
                           <Avatar className="h-8 w-8">
                             <AvatarFallback>
-                              {job?.postedBy.name
+                              {job?.postedBy?.name
                                 ?.split(" ")
                                 .map((n: any) => n[0])
                                 .join("")
@@ -216,7 +258,7 @@ const Workplace = () => {
                             </AvatarFallback>
                           </Avatar>
                           <span className="font-medium">
-                            {job.postedBy.name}
+                            {job?.postedBy?.name}
                           </span>
                         </div>
                       </td>
@@ -224,6 +266,16 @@ const Workplace = () => {
                         <span className="font-medium text-primary hover:underline cursor-pointer">
                           {job.title}
                         </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <Badge
+                          variant="outline"
+                          className="text-xs font-normal"
+                        >
+                          <Clock className="w-3 h-3 mr-1" />
+                          Every {reappearanceIntervalHours}{" "}
+                          {reappearanceIntervalHours === 1 ? "hr" : "hrs"}
+                        </Badge>
                       </td>
                       <td className="py-3 px-4 text-muted-foreground">
                         {job.createdAt
@@ -265,6 +317,12 @@ const Workplace = () => {
               {selectedJob?.createdAt
                 ? new Date(selectedJob?.createdAt).toLocaleString()
                 : "N/A"}{" "}
+              <span className="block mt-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded px-2.5 py-1.5">
+                Cooldown: This job will reappear every{" "}
+                {reappearanceIntervalHours}{" "}
+                {reappearanceIntervalHours === 1 ? "hour" : "hours"} from your
+                submission time.
+              </span>
               <p className=" text-lg mt-2 text-black">
                 আমি সততার সাথে নির্দেশনা অনুযায়ী কাজ সম্পন্ন করব, অন্যথায়
                 কর্তৃপক্ষের সিদ্ধান্তে ব্যান বা ব্লক প্রযোজ্য হবে।

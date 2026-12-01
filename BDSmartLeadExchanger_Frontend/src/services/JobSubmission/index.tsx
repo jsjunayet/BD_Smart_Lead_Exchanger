@@ -69,6 +69,7 @@ export const createSubmission = async (
     );
     const result = await res.json();
     revalidateTag("Submission");
+    revalidateTag("jobs");
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
@@ -146,6 +147,7 @@ export const ApprovedOrRejectSubmission = async (
     );
     const result = await res.json();
     revalidateTag("Submission");
+    revalidateTag("jobs");
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {

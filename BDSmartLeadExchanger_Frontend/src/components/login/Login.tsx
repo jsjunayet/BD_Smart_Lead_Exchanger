@@ -64,16 +64,15 @@ const Login = () => {
           <Link href="/" className="flex items-center justify-center space-x-2">
             <div className="">
               <Image
-                className=" rounded-full"
-                src="/logo.png" // Image file from 'public' folder
-                alt="BDSmartLeadX logo" // More descriptive alt text for accessibility
-                width={60} // Width of the logo
-                height={60} // Height of the logo
-                layout="intrinsic" // Ensure the logo scales properly with its container
-                quality={75} // Adjust quality if needed (default is 75)
+                className="rounded-full object-cover"
+                src="/logo.png"
+                alt="BDSmartLeadX logo"
+                width={60}
+                height={60}
+                quality={75}
               />
             </div>
-            <span className="font-bold text-xl  bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
+            <span className="font-bold text-xl bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent">
               BDSmartLeadX
             </span>
           </Link>

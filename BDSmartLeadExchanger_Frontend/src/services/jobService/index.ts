@@ -13,6 +13,7 @@ export const getAlljobs = async () => {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
+      cache: "no-store",
       next: {
         tags: ["jobs"],
       },
@@ -37,6 +38,7 @@ export const getAllDataDashbaord = async () => {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
+        cache: "no-store",
         next: {
           tags: ["jobs"],
         },
@@ -62,6 +64,7 @@ export const getWorkPlace = async () => {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
+        cache: "no-store",
         next: {
           tags: ["jobs"],
         },
@@ -84,6 +87,7 @@ export const getOwnjobs = async () => {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
       next: {
         tags: ["jobs"],
       },
@@ -195,6 +199,34 @@ export const ApprovedOrRejectJobs = async (
     revalidateTag("jobs");
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } catch (error: any) {
+    throw new Error(error.message || "Something went wrong");
+  }
+};
+
+export const deleteJobByAdmin = async (id: string): Promise<any> => {
+  const token = (await cookies()).get("accessToken")?.value;
+
+  if (!token) {
+    throw new Error("User is not authenticated");
+  }
+
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/job/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const result = await res.json();
+    if (!res.ok) {
+      throw new Error(result?.message || "Failed to delete job");
+    }
+
+    revalidateTag("jobs");
+    revalidateTag("Submission");
+    return result;
   } catch (error: any) {
     throw new Error(error.message || "Something went wrong");
   }

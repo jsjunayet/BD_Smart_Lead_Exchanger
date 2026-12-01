@@ -6,6 +6,7 @@ import { cancelAutoApproveJob } from '../../utils/autoApprove.job';
 import { IUser } from '../Auth/auth.interface';
 import { User } from '../Auth/auth.model';
 import { Job } from '../job/job.model';
+import { settingsService } from '../settings/settings.service';
 import { IJobSubmission } from './JobSubmission.interface';
 import { JobSubmission } from './JobSubmission.model';
 
@@ -28,6 +29,31 @@ const submitJob = async (
   if (!user) throw new AppError(httpStatus.NOT_FOUND, 'user not found');
   if (user.wallet <= 0) {
     throw new AppError(httpStatus.BAD_REQUEST, 'Insufficient balance');
+  }
+
+  const settings = await settingsService.getSettings();
+  const cooldownHours = settings.reappearanceIntervalHours || 24;
+  const cooldownCutoff = new Date(Date.now() - cooldownHours * 60 * 60 * 1000);
+  const recentSubmission = await JobSubmission.findOne({
+    job: jobId,
+    user: userId,
+    submittedAt: { $gt: cooldownCutoff },
+  });
+  if (recentSubmission) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `You have already submitted this job. It will reappear after ${cooldownHours} hour(s).`,
+    );
+  }
+
+  if (
+    Array.isArray(proofPaths) &&
+    proofPaths.length > settings.maxScreenshots
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Maximum ${settings.maxScreenshots} screenshots allowed`,
+    );
   }
 
   const submission = new JobSubmission({

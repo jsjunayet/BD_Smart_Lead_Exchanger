@@ -12,6 +12,8 @@ const signupValidationSchema = z.object({
     phoneNumber: z
       .string({ required_error: 'Phone number is required' })
       .min(6, 'Phone number is too short'),
+    teamsId: z.string().optional(),
+    address: z.string().optional(),
     country: z.string({ required_error: 'Country is required' }),
     city: z.string({ required_error: 'City is required' }),
     affiliateNetworkName: z.string({

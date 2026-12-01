@@ -10,6 +10,8 @@ export interface IUser extends Document {
   userName: string;
   email: string;
   phoneNumber: string;
+  teamsId?: string;
+  address?: string;
   country: string;
   city: string;
   affiliateNetworkName: string;

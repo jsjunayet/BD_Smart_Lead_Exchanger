@@ -40,7 +40,14 @@ router.post(
 router.patch(
   '/jobEdit/:id',
   auth('admin', 'user', 'superAdmin'),
+  validateRequest(jobValidation.updateJobSchema),
   jobController.updateJob,
+);
+
+router.delete(
+  '/:id',
+  auth('admin', 'superAdmin'),
+  jobController.deleteJob,
 );
 
 export const jobRoutes = router;

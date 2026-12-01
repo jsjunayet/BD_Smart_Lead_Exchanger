@@ -7,6 +7,7 @@ import { jobRoutes } from '../modules/job/job.route';
 import { JobSubmissionRoutes } from '../modules/JobSubmission/JobSubmission.route';
 import { ReportRoutes } from '../modules/report/report.route';
 import { StatsRoutes } from '../modules/stats/stats.route';
+import { SettingsRoutes } from '../modules/settings/settings.route';
 import { UserRoutes } from '../modules/user/user.route';
 
 const router = Router();
@@ -47,6 +48,10 @@ const moduleRoutes = [
   {
     path: '/home',
     route: StatsRoutes,
+  },
+  {
+    path: '/settings',
+    route: SettingsRoutes,
   },
 ];
 

@@ -30,6 +30,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { getOwnjobs, Updatejobs } from "@/services/jobService"; // Import updateJob
 import { ApprovedOrRejectSubmission } from "@/services/JobSubmission";
+import { getPlatformSettings } from "@/services/settingsService";
+import ScreenshotRequirementsEditor from "@/components/share/ScreenshotRequirementsEditor";
 import {
   Briefcase,
   Calendar,
@@ -87,6 +89,8 @@ const MyJobs = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [maxScreenshots, setMaxScreenshots] = useState(4);
+  const [editModalVersion, setEditModalVersion] = useState(0);
 
   const [rejectDialog, setRejectDialog] = useState<{
     open: boolean;
@@ -135,7 +139,19 @@ const MyJobs = () => {
 
   useEffect(() => {
     fetchData();
+    fetchSettings();
   }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const res = await getPlatformSettings();
+      if (res?.success && res?.data?.maxScreenshots) {
+        setMaxScreenshots(res.data.maxScreenshots);
+      }
+    } catch (error) {
+      console.error("Error fetching platform settings:", error);
+    }
+  };
 
   const fetchData = async () => {
     setIsLoading(true);
@@ -185,6 +201,17 @@ const MyJobs = () => {
   const handleJobEdit = async () => {
     if (!editingJob) return;
 
+    const cleanedScreenshotTitles = (editingJob.screenshotTitles || [])
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (cleanedScreenshotTitles.length > maxScreenshots) {
+      toast.error(
+        `Maximum ${maxScreenshots} screenshot requirements allowed.`
+      );
+      return;
+    }
+
     try {
       setIsLoading(true);
 
@@ -201,7 +228,7 @@ const MyJobs = () => {
         title: editingJob.title,
         description: editingJob.description,
         jobUrl: editingJob.jobUrl,
-        screenshotTitles: editingJob.screenshotTitles,
+        screenshotTitles: cleanedScreenshotTitles,
         thumbnail: thumbnailUrl, // keep old or use new
       };
       const response = await Updatejobs(editingJob._id, updatedJob);
@@ -228,7 +255,11 @@ const MyJobs = () => {
 
   // Reset edit form when opening dialog
   const handleEditDialogOpen = (job: MyJobItem) => {
-    setEditingJob(job);
+    setEditingJob({
+      ...job,
+      screenshotTitles: [...(job.screenshotTitles || [])],
+    });
+    setEditModalVersion((v) => v + 1);
     setNewThumbnail(null);
     setPreviewImage(null);
   };
@@ -511,12 +542,21 @@ const MyJobs = () => {
                       </div>
                     </div>
                     <div className="flex items-center space-x-2">
-                      <Dialog>
+                      <Dialog
+                        open={Boolean(editingJob && editingJob._id === job._id)}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setEditingJob(null);
+                            setNewThumbnail(null);
+                            setPreviewImage(null);
+                          }
+                        }}
+                      >
                         <DialogTrigger asChild>
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => setEditingJob(job)}
+                            onClick={() => handleEditDialogOpen(job)}
                           >
                             <Edit className="h-3 w-3 mr-1" />
                             Edit Job
@@ -619,7 +659,7 @@ const MyJobs = () => {
                                   Job Title
                                 </label>
                                 <Input
-                                  defaultValue={editingJob.title}
+                                  value={editingJob.title}
                                   onChange={(e) =>
                                     setEditingJob({
                                       ...editingJob,
@@ -634,7 +674,7 @@ const MyJobs = () => {
                                   Description
                                 </label>
                                 <Textarea
-                                  defaultValue={editingJob.description}
+                                  value={editingJob.description}
                                   onChange={(e) =>
                                     setEditingJob({
                                       ...editingJob,
@@ -649,7 +689,7 @@ const MyJobs = () => {
                                   Job URL
                                 </label>
                                 <Input
-                                  defaultValue={editingJob.jobUrl}
+                                  value={editingJob.jobUrl}
                                   onChange={(e) =>
                                     setEditingJob({
                                       ...editingJob,
@@ -659,21 +699,18 @@ const MyJobs = () => {
                                 />
                               </div>
 
-                              <div>
-                                <label className="text-sm font-medium">
+                              <div className="space-y-2">
+                                <label className="text-sm font-medium block">
                                   Screenshot Requirements
                                 </label>
-                                <Textarea
-                                  defaultValue={editingJob.screenshotTitles.join(
-                                    "\n"
-                                  )}
-                                  placeholder="Enter each requirement on a new line"
-                                  onChange={(e) =>
+                                <ScreenshotRequirementsEditor
+                                  resetKey={`${editingJob._id}-${editModalVersion}`}
+                                  value={editingJob.screenshotTitles || []}
+                                  maxScreenshots={maxScreenshots}
+                                  onChange={(titles) =>
                                     setEditingJob({
                                       ...editingJob,
-                                      screenshotTitles: e.target.value
-                                        .split("\n")
-                                        .filter((t) => t.trim()),
+                                      screenshotTitles: titles,
                                     })
                                   }
                                 />
@@ -788,7 +825,11 @@ const MyJobs = () => {
                                               }
                                               titles={job.screenshotTitles}
                                               professionalName={`${submission?.user?.email}`}
-                                              maxPreview={4}
+                                              maxPreview={Math.max(
+                                                maxScreenshots,
+                                                submission.proofScreenshots
+                                                  ?.length || 0
+                                              )}
                                             />
                                           </DialogContent>
                                         </Dialog>

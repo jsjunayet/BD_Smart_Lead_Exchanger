@@ -1,7 +1,11 @@
 import httpStatus from 'http-status';
+import mongoose from 'mongoose';
 import AppError from '../../errors/AppError';
+import { cancelAutoApproveJob } from '../../utils/autoApprove.job';
 import { User } from '../Auth/auth.model';
 import { JobSubmission } from '../JobSubmission/JobSubmission.model';
+import { Report } from '../report/report.model';
+import { settingsService } from '../settings/settings.service';
 import { IJob } from './job.interface';
 import { Job } from './job.model';
 
@@ -79,11 +83,23 @@ const jobPost = async (
     );
   }
 
+  const settings = await settingsService.getSettings();
+  const cleanedScreenshotTitles = (data.screenshotTitles || [])
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  if (cleanedScreenshotTitles.length > settings.maxScreenshots) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Maximum ${settings.maxScreenshots} screenshot requirements allowed`,
+    );
+  }
+
   const job = new Job({
     title: data.title,
     description: data.description,
     jobUrl: data.jobUrl,
-    screenshotTitles: data.screenshotTitles,
+    screenshotTitles: cleanedScreenshotTitles,
     thumbnail: data.thumbnail || '',
     postedBy: userId,
   });
@@ -98,8 +114,13 @@ const updateJob = async (
   jobId: string,
   userId: string,
   data: Partial<IJob>,
+  userRole?: string,
 ) => {
-  const job = await Job.findOne({ _id: jobId, postedBy: userId });
+  const isAdmin = userRole === 'admin' || userRole === 'superAdmin';
+  const job = isAdmin
+    ? await Job.findById(jobId)
+    : await Job.findOne({ _id: jobId, postedBy: userId });
+
   if (!job) {
     throw new AppError(
       httpStatus.NOT_FOUND,
@@ -107,9 +128,37 @@ const updateJob = async (
     );
   }
 
-  data.approvedByAdmin = false; // admin has to approve again after update
+  const settings = await settingsService.getSettings();
+  const updatePayload: Partial<IJob> = {};
 
-  const result = await Job.findByIdAndUpdate(jobId, data, {
+  if (!isAdmin) {
+    updatePayload.approvedByAdmin = false; // admin has to approve again after user update
+  } else if (data.approvedByAdmin !== undefined) {
+    updatePayload.approvedByAdmin = data.approvedByAdmin;
+  }
+
+  if (data.title !== undefined) updatePayload.title = data.title;
+  if (data.description !== undefined)
+    updatePayload.description = data.description;
+  if (data.jobUrl !== undefined) updatePayload.jobUrl = data.jobUrl;
+  if (data.thumbnail !== undefined) updatePayload.thumbnail = data.thumbnail;
+
+  if (data.screenshotTitles !== undefined) {
+    const cleanedScreenshotTitles = data.screenshotTitles
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (cleanedScreenshotTitles.length > settings.maxScreenshots) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        `Maximum ${settings.maxScreenshots} screenshot requirements allowed`,
+      );
+    }
+
+    updatePayload.screenshotTitles = cleanedScreenshotTitles;
+  }
+
+  const result = await Job.findByIdAndUpdate(jobId, updatePayload, {
     new: true,
     runValidators: true,
   });
@@ -248,17 +297,22 @@ const getAllJobForAdmin = async () => {
 //   return filteredJobs;
 // };
 const getWorkplaceJobs = async (userId: string) => {
-  // 1️⃣ Get jobs submitted by this user in last 24 hours
+  const settings = await settingsService.getSettings();
+  const cooldownHours = settings.reappearanceIntervalHours || 24;
+  const cooldownCutoff = new Date(Date.now() - cooldownHours * 60 * 60 * 1000);
+
+  // 1️⃣ Get jobs submitted by this user within the admin-configured cooldown window
   const completedJobs = await JobSubmission.find({
     user: userId,
-    submittedAt: { $gt: new Date(Date.now() - 24 * 60 * 60 * 1000) }, // last 24 hours
+    submittedAt: { $gt: cooldownCutoff },
   }).distinct('job');
 
-  // 2️⃣ Fetch approved jobs, not submitted by this user
+  // 2️⃣ Fetch approved jobs not currently in cooldown for this user
   const jobs = await Job.find({
     approvedByAdmin: true,
     _id: { $nin: completedJobs },
   })
+    .sort({ createdAt: 1 })
     .populate({
       path: 'postedBy',
       match: { surfingBalance: { $gt: 0 } }, // owner must have balance
@@ -266,24 +320,67 @@ const getWorkplaceJobs = async (userId: string) => {
     })
     .lean();
 
-  // 3️⃣ Filter out jobs where postedBy is null (no owner or owner balance <= 0)
-  const filteredJobs = jobs.filter((job) => job.postedBy);
-  return filteredJobs;
+  // 3️⃣ Filter out jobs where postedBy is null, then sort by surfingBalance DESC, createdAt ASC
+  const sortedJobs = jobs
+    .filter((job) => job.postedBy)
+    .sort((a, b) => {
+      const balanceA = (a.postedBy as { surfingBalance?: number })?.surfingBalance ?? 0;
+      const balanceB = (b.postedBy as { surfingBalance?: number })?.surfingBalance ?? 0;
+      if (balanceB !== balanceA) {
+        return balanceB - balanceA;
+      }
+      const createdA = new Date(a.createdAt).getTime();
+      const createdB = new Date(b.createdAt).getTime();
+      return createdA - createdB;
+    });
+
+  return sortedJobs;
 };
 
-// const completeJob = async (jobId: string, workerId: string) => {
-//   const job = await Job.findById(jobId);
-//   if (!job) {
-//     AppError(httpStatus.NOT_FOUND, 'Job not found');
-//   }
-//   job.completedBy.push({
-//     user: new Types.ObjectId(workerId),
-//     status: 'submitted',
-//     completedAt: new Date(),
-//   });
+const deleteJobByAdmin = async (jobId: string) => {
+  const job = await Job.findById(jobId);
+  if (!job) {
+    throw new AppError(httpStatus.NOT_FOUND, 'Job not found');
+  }
 
-//   await job.save();
-// };
+  const submissions = await JobSubmission.find({ job: jobId }).select(
+    '_id autoApproveJobId',
+  );
+
+  for (const sub of submissions) {
+    if (sub.autoApproveJobId) {
+      try {
+        await cancelAutoApproveJob(sub);
+      } catch (err) {
+        console.error('Failed to cancel auto-approve job:', err);
+      }
+    }
+  }
+
+  const submissionIds = submissions.map((s) => s._id);
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  try {
+    if (submissionIds.length > 0) {
+      await Report.deleteMany({
+        submission: { $in: submissionIds },
+      }).session(session);
+    }
+
+    await JobSubmission.deleteMany({ job: jobId }).session(session);
+    const deletedJob = await Job.findByIdAndDelete(jobId).session(session);
+
+    await session.commitTransaction();
+    session.endSession();
+    return deletedJob;
+  } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    throw error;
+  }
+};
+
 export const jobService = {
   jobPost,
   getAllJobForAdmin,
@@ -291,4 +388,5 @@ export const jobService = {
   approveOrrejectJob,
   getWorkplaceJobs,
   getJobsByOwner,
+  deleteJobByAdmin,
 };

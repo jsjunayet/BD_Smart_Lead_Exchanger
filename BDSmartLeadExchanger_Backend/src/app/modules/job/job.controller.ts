@@ -81,12 +81,24 @@ const reviewSubmission = catchAsync(async (req, res) => {
 });
 const updateJob = catchAsync(async (req, res) => {
   const userId = req.user.userId;
+  const userRole = req.user.role;
   const jobId = req.params.id;
-  const result = await jobService.updateJob(jobId, userId, req.body);
+  const result = await jobService.updateJob(jobId, userId, req.body, userRole);
   sendResponse(res, {
     statusCode: httpStatus.OK,
     success: true,
-    message: 'Deposit Create Succesfully!',
+    message: 'Job updated successfully!',
+    data: result,
+  });
+});
+
+const deleteJob = catchAsync(async (req, res) => {
+  const jobId = req.params.id;
+  const result = await jobService.deleteJobByAdmin(jobId);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: 'Job deleted successfully!',
     data: result,
   });
 });
@@ -99,4 +111,5 @@ export const jobController = {
   getWorkplaceJobs,
   reviewSubmission,
   updateJob,
+  deleteJob,
 };

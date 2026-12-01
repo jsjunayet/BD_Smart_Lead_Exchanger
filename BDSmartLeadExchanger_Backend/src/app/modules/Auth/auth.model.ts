@@ -8,6 +8,8 @@ const UserSchema = new Schema<IUser, IUserModel>( // 👈 এখানে IUserM
     userName: { type: String, required: true, trim: true },
     email: { type: String, required: true, trim: true, lowercase: true },
     phoneNumber: { type: String, required: true, trim: true },
+    teamsId: { type: String, trim: true, default: '' },
+    address: { type: String, trim: true, default: '' },
     country: { type: String, required: true, trim: true },
     city: { type: String, required: true, trim: true },
     affiliateNetworkName: { type: String, required: true, trim: true },

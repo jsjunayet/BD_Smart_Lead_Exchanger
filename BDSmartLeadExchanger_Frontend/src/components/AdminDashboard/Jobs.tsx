@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -26,9 +28,11 @@ import {
 } from "@/components/ui/table";
 import {
   ApprovedOrRejectJobs,
+  deleteJobByAdmin,
   deletedSubmission,
   getAlljobs,
 } from "@/services/jobService";
+import { getPlatformSettings } from "@/services/settingsService";
 import {
   ApprovedOrRejectSubmission,
   deletedSubmissionForAdmin,
@@ -50,6 +54,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import DaysSelect from "../share/DaysSelect";
+import AdminJobSettingsCard from "./AdminJobSettingsCard";
 
 interface Submission {
   _id: string;
@@ -87,6 +92,9 @@ const MyJobs = () => {
   // --- Add this state at top level ---
   const [submissions, setSubmissions] = useState<{ [key: string]: number }>({});
   const [days, setDays] = useState(7);
+  const [maxScreenshots, setMaxScreenshots] = useState(4);
+  const [jobToDelete, setJobToDelete] = useState<any | null>(null);
+  const [deletingJobId, setDeletingJobId] = useState<string | null>(null);
   const handleDelete = async () => {
     try {
       console.log(days);
@@ -139,7 +147,20 @@ const MyJobs = () => {
 
   useEffect(() => {
     fetchData();
+    fetchSettings();
   }, []);
+
+  const fetchSettings = async () => {
+    try {
+      const res = await getPlatformSettings();
+      if (res?.success && res?.data?.maxScreenshots) {
+        setMaxScreenshots(res.data.maxScreenshots);
+      }
+    } catch (error) {
+      console.error("Failed to fetch settings", error);
+    }
+  };
+
   const fetchData = async () => {
     try {
       setIsLoading(true);
@@ -230,8 +251,8 @@ const MyJobs = () => {
   const filteredData = myJobsData.filter((item) => {
     const matchesSearch =
       item?.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item?.postedBy?.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item?.postedBy?.email.toLowerCase().includes(searchTerm.toLowerCase());
+      item?.postedBy?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item?.postedBy?.email?.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesSearch;
   });
   // NEW FUNCTION: Filters submissions by user name or email
@@ -243,8 +264,8 @@ const MyJobs = () => {
     return job?.submissions?.filter((submission: any) => {
       const searchLower = searchTerm2.toLowerCase();
       return (
-        submission.user.name.toLowerCase().includes(searchLower) ||
-        submission.user.email.toLowerCase().includes(searchLower)
+        submission?.user?.name?.toLowerCase().includes(searchLower) ||
+        submission?.user?.email?.toLowerCase().includes(searchLower)
       );
     });
   };
@@ -252,6 +273,29 @@ const MyJobs = () => {
   const handleDeleted = async (id: string) => {
     const res = await deletedSubmission(id);
     fetchData();
+  };
+
+  const handleDeleteJob = async () => {
+    if (!jobToDelete?._id) return;
+    const targetId = jobToDelete._id;
+    try {
+      setDeletingJobId(targetId);
+      const res = await deleteJobByAdmin(targetId);
+      if (res?.success) {
+        setMyJobsData((prev) => prev.filter((job) => job._id !== targetId));
+        if (expandedJob === targetId) {
+          setExpandedJob(null);
+        }
+        toast.success(res?.message || "Job post deleted successfully");
+        setJobToDelete(null);
+      } else {
+        toast.error(res?.message || "Failed to delete job post");
+      }
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to delete job post");
+    } finally {
+      setDeletingJobId(null);
+    }
   };
   return (
     <div className="space-y-6">
@@ -270,6 +314,13 @@ const MyJobs = () => {
           </div>
         </div>
       )}
+
+      {/* Admin Platform Job Settings */}
+      <AdminJobSettingsCard
+        onSettingsUpdated={(settings) =>
+          setMaxScreenshots(settings.maxScreenshots)
+        }
+      />
 
       {/* Stats Cards */}
       {isLoading ? (
@@ -573,6 +624,19 @@ const MyJobs = () => {
                         <Eye className="h-3 w-3 mr-1" />
                         {isExpanded ? "Hide" : "View"} Submissions
                       </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setJobToDelete(job)}
+                        disabled={deletingJobId === job._id}
+                      >
+                        {deletingJobId === job._id ? (
+                          <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                        ) : (
+                          <Trash className="h-3 w-3 mr-1" />
+                        )}
+                        Delete Job
+                      </Button>
                     </div>
                   </div>
                 </CardHeader>
@@ -676,7 +740,11 @@ const MyJobs = () => {
                                                 submission?.user?.email
                                               }
                                               professionalImage="/placeholder.svg"
-                                              maxPreview={4}
+                                              maxPreview={Math.max(
+                                                maxScreenshots,
+                                                submission?.proofScreenshots
+                                                  ?.length || 0
+                                              )}
                                             />
                                           </DialogContent>
                                         </Dialog>
@@ -785,6 +853,54 @@ const MyJobs = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Individual Job Delete Confirmation Dialog */}
+      <Dialog
+        open={Boolean(jobToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deletingJobId) setJobToDelete(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Job Post</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to permanently delete{" "}
+              <span className="font-semibold text-foreground">
+                &ldquo;{jobToDelete?.title}&rdquo;
+              </span>
+              ? This will immediately remove the job post and its submissions
+              from the database and the Workplace without affecting other jobs.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              disabled={Boolean(deletingJobId)}
+              onClick={() => setJobToDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={Boolean(deletingJobId)}
+              onClick={handleDeleteJob}
+            >
+              {deletingJobId ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash className="h-4 w-4 mr-2" />
+                  Delete Permanently
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
