@@ -102,7 +102,7 @@ const FeaturesSection = () => {
           <div className="relative w-full max-w-4xl mx-auto aspect-video">
             <iframe
               className="w-full h-full rounded-xl"
-              src="https://www.youtube.com/embed/jWNyfF2dMVY?si=5xRVX2JDETq4FoL3"
+              src="https://www.youtube.com/embed/bHyzk-1_qBE"
               title="YouTube video player"
               frameBorder="0"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
