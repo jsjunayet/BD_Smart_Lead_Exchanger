@@ -211,14 +211,13 @@ const MyJobs = () => {
   ) => {
     setLoading(true);
     const res = await ApprovedOrRejectSubmission(submissionId, action);
-    if (res.success) {
+    if (res?.success) {
       setLoading(false);
       toast.success(`${res.message}`);
       fetchData();
     } else {
       setLoading(false);
-
-      toast.success(`${res.message}`);
+      toast.error(`${res?.message || "Failed to review submission"}`);
     }
   };
   const handleJobAction = async (
@@ -226,12 +225,11 @@ const MyJobs = () => {
     action: "approve" | "reject"
   ) => {
     const res = await ApprovedOrRejectJobs(jobId, action);
-    if (res.success) {
+    if (res?.success) {
       toast.success(`${res.message}`);
-      fetchData();
       fetchData();
     } else {
-      toast.success(`${res.message}`);
+      toast.error(`${res?.message || "Failed to update job"}`);
     }
   };
   const getSubmissionStats = (submissions: any[]) => {

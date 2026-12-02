@@ -1,173 +1,147 @@
-"use server";
-import { revalidateTag } from "next/cache";
-import { cookies } from "next/headers";
+import { getAccessToken } from "@/lib/getAccessToken";
 
-//  get all posts
-export const getAllSubmission = async () => {
+const getBaseApi = () => process.env.NEXT_PUBLIC_BASE_API || "";
+
+const parseJsonSafe = async (res: Response) => {
+  const text = await res.text();
+  if (!text) return {};
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/submition/get-all-submittion`,
-      {
-        method: "GET",
-        next: {
-          tags: ["Submission"],
-        },
-      },
-    );
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+};
 
-    const data = await res.json();
-    return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const getAllSubmission = async () => {
+  const token = getAccessToken();
+  try {
+    const res = await fetch(`${getBaseApi()}/submition/get-all-submittion`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      cache: "no-store",
+      credentials: "include",
+    });
+
+    return await parseJsonSafe(res);
   } catch (error: any) {
-    return Error(error.message);
+    return { success: false, data: [], message: error?.message || "Failed to fetch submissions" };
   }
 };
 
 export const getOwnSubmission = async () => {
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = getAccessToken();
+  if (!token) {
+    return { success: false, data: [], message: "User is not authenticated" };
+  }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/submition/get-own-submittion`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        next: {
-          tags: ["Submission"],
-        },
+    const res = await fetch(`${getBaseApi()}/submition/get-own-submittion`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
       },
-    );
+      cache: "no-store",
+      credentials: "include",
+    });
 
-    const data = await res.json();
-    return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return await parseJsonSafe(res);
   } catch (error: any) {
-    return Error(error.message);
+    return { success: false, data: [], message: error?.message || "Failed to fetch own submissions" };
   }
 };
-// create post
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createSubmission = async (
   id: string,
   formdata: any,
 ): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/submition/jobSubmit/${id}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formdata),
+    const res = await fetch(`${getBaseApi()}/submition/jobSubmit/${id}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
       },
-    );
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : { success: res.ok };
-    if (res.ok) {
-      revalidateTag("Submission");
-      revalidateTag("jobs");
+      credentials: "include",
+      body: JSON.stringify(formdata),
+    });
+    const result = await parseJsonSafe(res);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: result?.message || `Failed to submit job (${res.status})`,
+      };
     }
     return result;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };
   }
 };
+
 export const deletedSubmissionForAdmin = async (days: number): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/submition/admin/job-submissions/cleanup?days=${days}`, // ✅ add query here
+      `${getBaseApi()}/submition/admin/job-submissions/cleanup?days=${days}`,
       {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        credentials: "include",
       },
     );
 
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : {};
-
+    const result = await parseJsonSafe(res);
     if (!res.ok) {
       return {
         success: false,
-        message: result?.message || "Failed to delete submission",
+        message: result?.message || `Failed to delete submission (${res.status})`,
       };
     }
 
-    revalidateTag("jobs");
     return result;
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 
-// export const UpdateSubmission = async (id: string, data): Promise<any> => {
-//   const token = (await cookies()).get("accessToken")!.value;
-
-//   try {
-//     const res = await fetch(
-//       `${process.env.NEXT_PUBLIC_BASE_API}/job/jobEdit/${id}`,
-//       {
-//         method: "PATCH",
-//         headers: {
-//           Authorization: ` Bearer ${token}`,
-//           "Content-Type": "application/json",
-//         },
-//         body: JSON.stringify(data),
-//       }
-//     );
-//     const result = await res.json();
-//     revalidateTag("Submission");
-//     return result;
-//     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-//   } catch (error: any) {
-//     throw new Error(error.message || "Something went wrong");
-//   }
-// };
 export const ApprovedOrRejectSubmission = async (
   id: string,
   data: any,
 ): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/submition/review/${id}`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: data }),
+    const res = await fetch(`${getBaseApi()}/submition/review/${id}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
       },
-    );
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : { success: res.ok };
-    if (res.ok) {
-      revalidateTag("Submission");
-      revalidateTag("jobs");
+      credentials: "include",
+      body: JSON.stringify({ action: data }),
+    });
+    const result = await parseJsonSafe(res);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: result?.message || `Failed to review submission (${res.status})`,
+      };
     }
     return result;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };
   }

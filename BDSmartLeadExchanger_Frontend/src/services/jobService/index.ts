@@ -1,247 +1,251 @@
-"use server";
-import { revalidateTag } from "next/cache";
-import { cookies } from "next/headers";
+import { getAccessToken } from "@/lib/getAccessToken";
 
-//  get all posts
+const getBaseApi = () => process.env.NEXT_PUBLIC_BASE_API || "";
+
+const parseJsonSafe = async (res: Response) => {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+};
+
+// get all posts (Admin)
 export const getAlljobs = async () => {
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = getAccessToken();
+  if (!token) {
+    return { success: false, data: [], message: "User is not authenticated" };
+  }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/job/get-all`, {
+    const res = await fetch(`${getBaseApi()}/job/get-all`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       cache: "no-store",
-      next: {
-        tags: ["jobs"],
-      },
+      credentials: "include",
     });
 
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
     return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
-    return Error(error.message);
+    return { success: false, data: [], message: error?.message || "Failed to fetch jobs" };
   }
 };
+
 export const getAllDataDashbaord = async () => {
-  const token = (await cookies()).get("accessToken")!.value;
-
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/dashboard/stats`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-        next: {
-          tags: ["jobs"],
-        },
-      }
-    );
-
-    const data = await res.json();
-    return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (error: any) {
-    return Error(error.message);
-  }
-};
-export const getWorkPlace = async () => {
-  const token = (await cookies()).get("accessToken")!.value;
-
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/job/get-workplace`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-        next: {
-          tags: ["jobs"],
-        },
-      }
-    );
-
-    const data = await res.json();
-    return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (error: any) {
-    return Error(error.message);
-  }
-};
-export const getOwnjobs = async () => {
-  const token = (await cookies()).get("accessToken")!.value;
-
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/job/get-own`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      cache: "no-store",
-      next: {
-        tags: ["jobs"],
-      },
-    });
-
-    const data = await res.json();
-    return data;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (error: any) {
-    return Error(error.message);
-  }
-};
-// create post
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const createjobs = async (formdata: any): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/job/jobPost`, {
+    const res = await fetch(`${getBaseApi()}/dashboard/stats`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+      credentials: "include",
+    });
+
+    const data = await parseJsonSafe(res);
+    return data;
+  } catch (error: any) {
+    return { success: false, message: error?.message || "Failed to fetch dashboard stats" };
+  }
+};
+
+export const getWorkPlace = async () => {
+  const token = getAccessToken();
+  if (!token) {
+    return { success: false, data: [], message: "User is not authenticated" };
+  }
+
+  try {
+    const res = await fetch(`${getBaseApi()}/job/get-workplace`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      cache: "no-store",
+      credentials: "include",
+    });
+
+    const data = await parseJsonSafe(res);
+    return data;
+  } catch (error: any) {
+    return { success: false, data: [], message: error?.message || "Failed to fetch workplace jobs" };
+  }
+};
+
+export const getOwnjobs = async () => {
+  const token = getAccessToken();
+  if (!token) {
+    return { success: false, data: [], message: "User is not authenticated" };
+  }
+
+  try {
+    const res = await fetch(`${getBaseApi()}/job/get-own`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+      credentials: "include",
+    });
+
+    const data = await parseJsonSafe(res);
+    return data;
+  } catch (error: any) {
+    return { success: false, data: [], message: error?.message || "Failed to fetch own jobs" };
+  }
+};
+
+// create post
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const createjobs = async (formdata: any): Promise<any> => {
+  const token = getAccessToken();
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
+
+  try {
+    const res = await fetch(`${getBaseApi()}/job/jobPost`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json", // ✅ only for JSON
+        "Content-Type": "application/json",
       },
+      credentials: "include",
       body: JSON.stringify(formdata),
     });
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : { success: res.ok };
-    if (res.ok) revalidateTag("jobs");
+    const result = await parseJsonSafe(res);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: result?.message || `Failed to create job (${res.status})`,
+        errorSources: result?.errorSources,
+      };
+    }
     return result;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 
 export const Updatejobs = async (id: string, formdata: any): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/job/jobEdit/${id}`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(formdata),
-      }
-    );
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : { success: res.ok };
-    if (res.ok) revalidateTag("jobs");
-    return result;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (error: any) {
-    return { success: false, message: error?.message || "Something went wrong" };
-  }
-};
-export const deletedSubmission = async (id: string): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
-
-  if (!token) {
-    return { success: false, message: "User is not authenticated" };
-  }
-
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/submition/get-Job-deleted/job/${id}`,
-      {
-        method: "DELETE", // এখানে DELETED নয়, DELETE ব্যবহার করতে হবে
-        headers: {
-          Authorization: `Bearer ${token}`, // Bearer token সাধারণ practice
-        },
-      }
-    );
-
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : {};
-
+    const res = await fetch(`${getBaseApi()}/job/jobEdit/${id}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify(formdata),
+    });
+    const result = await parseJsonSafe(res);
     if (!res.ok) {
       return {
         success: false,
-        message: result?.message || "Failed to delete submission",
+        message: result?.message || `Failed to update job (${res.status})`,
       };
     }
-
-    revalidateTag("jobs");
     return result;
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };
   }
 };
+
+export const deletedSubmission = async (id: string): Promise<any> => {
+  const token = getAccessToken();
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
+
+  try {
+    const res = await fetch(`${getBaseApi()}/submition/get-Job-deleted/job/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      credentials: "include",
+    });
+
+    const result = await parseJsonSafe(res);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: result?.message || `Failed to delete submission (${res.status})`,
+      };
+    }
+
+    return result;
+  } catch (error: any) {
+    return { success: false, message: error?.message || "Something went wrong" };
+  }
+};
+
 export const ApprovedOrRejectJobs = async (
   id: string,
   data: any
 ): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_BASE_API}/job/action/${id}`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ action: data }),
-      }
-    );
-    const text = await res.text();
-    const result = text ? JSON.parse(text) : { success: res.ok };
-    if (res.ok) revalidateTag("jobs");
+    const res = await fetch(`${getBaseApi()}/job/action/${id}`, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      credentials: "include",
+      body: JSON.stringify({ action: data }),
+    });
+    const result = await parseJsonSafe(res);
+    if (!res.ok) {
+      return {
+        success: false,
+        message: result?.message || `Failed to update job status (${res.status})`,
+      };
+    }
     return result;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 
 export const deleteJobByAdmin = async (id: string): Promise<any> => {
-  const token = (await cookies()).get("accessToken")?.value;
-
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/job/${id}`, {
+    const res = await fetch(`${getBaseApi()}/job/${id}`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      credentials: "include",
     });
 
-    const text = await res.text();
-    let result: any = {};
-    try {
-      result = text ? JSON.parse(text) : {};
-    } catch {
-      result = { message: text || `Request failed (${res.status})` };
-    }
-
+    const result = await parseJsonSafe(res);
     if (!res.ok) {
       return {
         success: false,
@@ -249,8 +253,6 @@ export const deleteJobByAdmin = async (id: string): Promise<any> => {
       };
     }
 
-    revalidateTag("jobs");
-    revalidateTag("Submission");
     return result;
   } catch (error: any) {
     return { success: false, message: error?.message || "Something went wrong" };

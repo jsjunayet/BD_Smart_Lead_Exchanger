@@ -1,18 +1,28 @@
-"use server";
-import { revalidateTag } from "next/cache";
-import { cookies } from "next/headers";
+import { getAccessToken } from "@/lib/getAccessToken";
 
 export interface PlatformSettingsData {
   reappearanceIntervalHours: number;
   maxScreenshots: number;
 }
 
+const getBaseApi = () => process.env.NEXT_PUBLIC_BASE_API || "";
+
+const parseJsonSafe = async (res: Response) => {
+  const text = await res.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { message: text };
+  }
+};
+
 export const getPlatformSettings = async (): Promise<{
   success: boolean;
   data?: PlatformSettingsData;
   message?: string;
 }> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return {
       success: false,
@@ -22,19 +32,24 @@ export const getPlatformSettings = async (): Promise<{
   }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/settings`, {
+    const res = await fetch(`${getBaseApi()}/settings`, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
       cache: "no-store",
-      next: {
-        tags: ["settings"],
-      },
+      credentials: "include",
     });
 
-    const data = await res.json();
+    const data = await parseJsonSafe(res);
+    if (!res.ok) {
+      return {
+        success: false,
+        data: { reappearanceIntervalHours: 24, maxScreenshots: 4 },
+        message: data?.message || `Failed to fetch settings (${res.status})`,
+      };
+    }
     return data;
   } catch (error: any) {
     return {
@@ -52,29 +67,23 @@ export const updatePlatformSettings = async (
   data?: PlatformSettingsData;
   message?: string;
 }> => {
-  const token = (await cookies()).get("accessToken")?.value;
+  const token = getAccessToken();
   if (!token) {
     return { success: false, message: "User is not authenticated" };
   }
 
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/settings`, {
+    const res = await fetch(`${getBaseApi()}/settings`, {
       method: "PATCH",
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
+      credentials: "include",
       body: JSON.stringify(payload),
     });
 
-    const text = await res.text();
-    let result: any = {};
-    try {
-      result = text ? JSON.parse(text) : {};
-    } catch {
-      result = { message: text || `Request failed (${res.status})` };
-    }
-
+    const result = await parseJsonSafe(res);
     if (!res.ok) {
       return {
         success: false,
@@ -82,8 +91,6 @@ export const updatePlatformSettings = async (
       };
     }
 
-    revalidateTag("settings");
-    revalidateTag("jobs");
     return result;
   } catch (error: any) {
     return {
@@ -92,4 +99,3 @@ export const updatePlatformSettings = async (
     };
   }
 };
-
