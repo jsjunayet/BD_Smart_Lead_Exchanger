@@ -103,7 +103,10 @@ export const getOwnjobs = async () => {
 // create post
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const createjobs = async (formdata: any): Promise<any> => {
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = (await cookies()).get("accessToken")?.value;
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
 
   try {
     const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}/job/jobPost`, {
@@ -114,17 +117,21 @@ export const createjobs = async (formdata: any): Promise<any> => {
       },
       body: JSON.stringify(formdata),
     });
-    const result = await res.json();
-    revalidateTag("jobs");
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : { success: res.ok };
+    if (res.ok) revalidateTag("jobs");
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 
 export const Updatejobs = async (id: string, formdata: any): Promise<any> => {
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = (await cookies()).get("accessToken")?.value;
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
 
   try {
     const res = await fetch(
@@ -138,19 +145,20 @@ export const Updatejobs = async (id: string, formdata: any): Promise<any> => {
         body: JSON.stringify(formdata),
       }
     );
-    const result = await res.json();
-    revalidateTag("jobs");
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : { success: res.ok };
+    if (res.ok) revalidateTag("jobs");
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 export const deletedSubmission = async (id: string): Promise<any> => {
   const token = (await cookies()).get("accessToken")?.value;
 
   if (!token) {
-    throw new Error("User is not authenticated");
+    return { success: false, message: "User is not authenticated" };
   }
 
   try {
@@ -164,24 +172,30 @@ export const deletedSubmission = async (id: string): Promise<any> => {
       }
     );
 
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : {};
+
     if (!res.ok) {
-      const errorData = await res.json();
-      throw new Error(errorData.message || "Failed to delete submission");
+      return {
+        success: false,
+        message: result?.message || "Failed to delete submission",
+      };
     }
 
-    const result = await res.json();
     revalidateTag("jobs");
     return result;
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 export const ApprovedOrRejectJobs = async (
   id: string,
   data: any
 ): Promise<any> => {
-  console.log(data);
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = (await cookies()).get("accessToken")?.value;
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
 
   try {
     const res = await fetch(
@@ -189,18 +203,19 @@ export const ApprovedOrRejectJobs = async (
       {
         method: "PATCH",
         headers: {
-          Authorization: ` Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ action: data }),
       }
     );
-    const result = await res.json();
-    revalidateTag("jobs");
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : { success: res.ok };
+    if (res.ok) revalidateTag("jobs");
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 
@@ -208,7 +223,7 @@ export const deleteJobByAdmin = async (id: string): Promise<any> => {
   const token = (await cookies()).get("accessToken")?.value;
 
   if (!token) {
-    throw new Error("User is not authenticated");
+    return { success: false, message: "User is not authenticated" };
   }
 
   try {
@@ -219,15 +234,25 @@ export const deleteJobByAdmin = async (id: string): Promise<any> => {
       },
     });
 
-    const result = await res.json();
+    const text = await res.text();
+    let result: any = {};
+    try {
+      result = text ? JSON.parse(text) : {};
+    } catch {
+      result = { message: text || `Request failed (${res.status})` };
+    }
+
     if (!res.ok) {
-      throw new Error(result?.message || "Failed to delete job");
+      return {
+        success: false,
+        message: result?.message || `Failed to delete job (${res.status})`,
+      };
     }
 
     revalidateTag("jobs");
     revalidateTag("Submission");
     return result;
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };

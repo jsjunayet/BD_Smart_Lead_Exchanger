@@ -19,15 +19,28 @@ agenda.define('auto-approve-submission', async (job: any) => {
       .populate('user')
       .session(session);
 
-    if (!submission) return;
-    if (submission.status !== 'submitted') return; // Already approved manually
+    if (!submission || submission.status !== 'submitted') {
+      await session.abortTransaction();
+      session.endSession();
+      return;
+    }
 
     // Fetch approver (job.postedBy)
     const jobData: any = submission.job;
+    if (!jobData?.postedBy) {
+      await session.abortTransaction();
+      session.endSession();
+      return;
+    }
+
     const approver = await User.findById(jobData.postedBy).session(session);
     const submitter = await User.findById(submission.user).session(session);
 
-    if (!approver || !submitter) return;
+    if (!approver || !submitter) {
+      await session.abortTransaction();
+      session.endSession();
+      return;
+    }
 
     // Business rule: deduct from approver.surfingBalance
     const amount = 1; // তুমি দেওয়া logic অনুযায়ী fix/variable করতে পারো

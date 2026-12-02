@@ -53,7 +53,10 @@ export const createSubmission = async (
   id: string,
   formdata: any,
 ): Promise<any> => {
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = (await cookies()).get("accessToken")?.value;
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
 
   try {
     const res = await fetch(
@@ -67,17 +70,23 @@ export const createSubmission = async (
         body: JSON.stringify(formdata),
       },
     );
-    const result = await res.json();
-    revalidateTag("Submission");
-    revalidateTag("jobs");
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : { success: res.ok };
+    if (res.ok) {
+      revalidateTag("Submission");
+      revalidateTag("jobs");
+    }
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 export const deletedSubmissionForAdmin = async (days: number): Promise<any> => {
   const token = (await cookies()).get("accessToken")?.value;
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
 
   try {
     const res = await fetch(
@@ -90,16 +99,20 @@ export const deletedSubmissionForAdmin = async (days: number): Promise<any> => {
       },
     );
 
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : {};
+
     if (!res.ok) {
-      const errorData = await res.json();
-      throw new Error(errorData.message || "Failed to delete submission");
+      return {
+        success: false,
+        message: result?.message || "Failed to delete submission",
+      };
     }
 
-    const result = await res.json();
     revalidateTag("jobs");
     return result;
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };
 
@@ -130,8 +143,10 @@ export const ApprovedOrRejectSubmission = async (
   id: string,
   data: any,
 ): Promise<any> => {
-  console.log(data);
-  const token = (await cookies()).get("accessToken")!.value;
+  const token = (await cookies()).get("accessToken")?.value;
+  if (!token) {
+    return { success: false, message: "User is not authenticated" };
+  }
 
   try {
     const res = await fetch(
@@ -145,12 +160,15 @@ export const ApprovedOrRejectSubmission = async (
         body: JSON.stringify({ action: data }),
       },
     );
-    const result = await res.json();
-    revalidateTag("Submission");
-    revalidateTag("jobs");
+    const text = await res.text();
+    const result = text ? JSON.parse(text) : { success: res.ok };
+    if (res.ok) {
+      revalidateTag("Submission");
+      revalidateTag("jobs");
+    }
     return result;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
-    throw new Error(error.message || "Something went wrong");
+    return { success: false, message: error?.message || "Something went wrong" };
   }
 };

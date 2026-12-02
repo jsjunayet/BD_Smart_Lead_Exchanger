@@ -54,7 +54,7 @@ export const updatePlatformSettings = async (
 }> => {
   const token = (await cookies()).get("accessToken")?.value;
   if (!token) {
-    throw new Error("User is not authenticated");
+    return { success: false, message: "User is not authenticated" };
   }
 
   try {
@@ -67,12 +67,29 @@ export const updatePlatformSettings = async (
       body: JSON.stringify(payload),
     });
 
-    const result = await res.json();
+    const text = await res.text();
+    let result: any = {};
+    try {
+      result = text ? JSON.parse(text) : {};
+    } catch {
+      result = { message: text || `Request failed (${res.status})` };
+    }
+
+    if (!res.ok) {
+      return {
+        success: false,
+        message: result?.message || `Failed to update settings (${res.status})`,
+      };
+    }
+
     revalidateTag("settings");
     revalidateTag("jobs");
     return result;
   } catch (error: any) {
-    throw new Error(error?.message || "Failed to update settings");
+    return {
+      success: false,
+      message: error?.message || "Failed to update settings",
+    };
   }
 };
 

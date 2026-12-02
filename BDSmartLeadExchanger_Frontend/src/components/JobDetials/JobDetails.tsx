@@ -324,15 +324,17 @@ const SinglePage = ({ jobId }: SinglePageProps) => {
                     />
                   </div>
                 ))}
-                <div className="w-full aspect-video relative rounded-lg overflow-hidden">
-                  <Image
-                    src={job?.thumbnail || "/placeholder.png"}
-                    alt="Job Thumbnail"
-                    fill
-                    style={{ objectFit: "cover" }}
-                    className="rounded-lg"
-                  />
-                </div>
+                {job?.thumbnail && (
+                  <div className="w-full aspect-video relative rounded-lg overflow-hidden">
+                    <Image
+                      src={job.thumbnail}
+                      alt="Job Thumbnail"
+                      fill
+                      style={{ objectFit: "cover" }}
+                      className="rounded-lg"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Submit button */}

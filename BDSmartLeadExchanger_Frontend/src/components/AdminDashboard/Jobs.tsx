@@ -272,7 +272,12 @@ const MyJobs = () => {
 
   const handleDeleted = async (id: string) => {
     const res = await deletedSubmission(id);
-    fetchData();
+    if (res?.success) {
+      toast.success(res?.message || "Submission deleted successfully");
+      fetchData();
+    } else {
+      toast.error(res?.message || "Failed to delete submission");
+    }
   };
 
   const handleDeleteJob = async () => {
